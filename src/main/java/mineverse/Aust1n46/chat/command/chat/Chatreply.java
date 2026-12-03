@@ -79,14 +79,17 @@ public class Chatreply extends Command {
 		return Format.FormatStringAll(config().getString("reply.discord-sender", "&9{name}&7：")).replace("{name}", name);
 	}
 
-	public static String discord(String json, int hash, String name, String chat, String[] reply) {
+	public static String discord(String json, int hash, String name, String chat) {
 		remember(hash, discordSender(name), chat, name);
-		String quote = reply == null || !isEnabled() ? "" : quote(null, new String[] { discordSender(reply[0]), reply[1] });
-		return Format.replyJson(json, quote, hash);
+		return Format.replyJson(json, hash);
 	}
 
 	public static String preview(String chat) {
-		return shorten(untag(Format.stripColor(chat)).trim(), config().getInt("reply.max-length", 30));
+		return shorten(oneLine(untag(Format.stripColor(chat))), config().getInt("reply.max-length", 30));
+	}
+
+	static String oneLine(String text) {
+		return text.trim().replaceAll("\\s*\\R\\s*", " ");
 	}
 
 	public static void write(DataOutputStream out, String[] values) throws IOException {
@@ -118,10 +121,10 @@ public class Chatreply extends Command {
 	public static String quote(Player player, String[] reply) {
 		return Format.FormatStringAll(PlaceholderAPI.setBracketPlaceholders(player, config().getString("reply.format", "&8┌── {reply_sender}&8| &7{reply_message}")))
 				.replace("{reply_sender}", reply[0])
-				.replace("{reply_message}", shorten(Format.stripColor(reply[1]).trim(), config().getInt("reply.max-length", 30))) + "\n";
+				.replace("{reply_message}", shorten(oneLine(Format.stripColor(reply[1])), config().getInt("reply.max-length", 30))) + "\n";
 	}
 
-	static String untag(String message) {
+	public static String untag(String message) {
 		return TAG_PATTERN.matcher(message).replaceAll("$1");
 	}
 

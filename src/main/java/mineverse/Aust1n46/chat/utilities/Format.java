@@ -81,14 +81,14 @@ public class Format {
      * @return {@link String}
      */
 	public static String convertToJson(MineverseChatPlayer sender, String format, String chat) {
-		return convertToJson(sender, format, chat, "", 0);
+		return convertToJson(sender, format, chat, "", "", 0);
 	}
 
-	public static String convertToJson(MineverseChatPlayer sender, String format, String chat, String quote, int hash) {
+	public static String convertToJson(MineverseChatPlayer sender, String format, String chat, String quote, String quoteHover, int hash) {
 		JsonFormat JSONformat = JsonFormat.getJsonFormat(sender.getJsonFormat());
 		String c = escapeJsonChars(chat);
 		String json = "[\"\",";
-		json += quoteJson(quote);
+		json += quoteJson(quote, quoteHover);
 		json += "{\"text\":\"\",\"extra\":[";
 		json += convertPlaceholders(format, JSONformat, sender);
 		json += "]}";
@@ -105,12 +105,17 @@ public class Format {
 		return json;
 	}
 
-	public static String replyJson(String json, String quote, int hash) {
-		return "[\"\"," + quoteJson(quote) + replyClick(json, hash) + "]";
+	public static String replyJson(String json, int hash) {
+		return "[\"\"," + replyClick(json, hash) + "]";
 	}
 
-	private static String quoteJson(String quote) {
-		return quote.isEmpty() ? "" : convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)) + ",";
+	private static String quoteJson(String quote, String hover) {
+		if (quote.isEmpty()) {
+			return "";
+		}
+		return "{\"text\":\"\",\"hoverEvent\":{\"action\":\"show_text\",\"value\":{\"text\":\"\",\"extra\":["
+				+ convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + hover)) + "]}},\"extra\":["
+				+ convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)) + "]},";
 	}
 
 	private static String replyClick(String json, int hash) {

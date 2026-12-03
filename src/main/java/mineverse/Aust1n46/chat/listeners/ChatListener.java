@@ -505,7 +505,7 @@ public class ChatListener implements Listener {
 		format = quote + Format.FormatStringAll(PlaceholderAPI.setBracketPlaceholders(mcp.getPlayer(), Format.FormatStringAll(format)));
 		String message = Format.stripColor(format + chat); // UTF-8 encoding issues.
 		int hash = message.hashCode();
-		String globalJSON = Format.convertToJson(mcp, rawFormat, chat, quote, hash);
+		String globalJSON = Format.convertToJson(mcp, rawFormat, chat, quote, reply == null ? "" : Chatreply.untag(reply[1]).trim(), hash);
 		
 		//Create VentureChatEvent
 		VentureChatEvent ventureChatEvent = new VentureChatEvent(mcp, mcp.getName(), mcp.getNickname(), MineverseChat.getVaultPermission().getPrimaryGroup(mcp.getPlayer()), eventChannel, recipients, recipientCount, format, chat, globalJSON, hash, bungee, reply);

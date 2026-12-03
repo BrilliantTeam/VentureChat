@@ -346,10 +346,10 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 	}
 	
 	public static void sendDiscordSRVPluginMessage(String chatChannel, String message) {
-		sendDiscordSRVPluginMessage(chatChannel, message, null, null);
+		sendDiscordSRVPluginMessage(chatChannel, message, null);
 	}
 
-	public static void sendDiscordSRVPluginMessage(String chatChannel, String message, String[] source, String[] reply) {
+	public static void sendDiscordSRVPluginMessage(String chatChannel, String message, String[] source) {
 		if(MineverseChatAPI.getOnlineMineverseChatPlayers().size() == 0) {
 			return;
 		}
@@ -360,7 +360,6 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 			out.writeUTF(chatChannel);
 			out.writeUTF(message);
 			Chatreply.write(out, source);
-			Chatreply.write(out, reply);
 			sendPluginMessage(byteOutStream);
 			out.close();
 		}
@@ -457,7 +456,6 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				String chatChannel = msgin.readUTF();
 				String message = msgin.readUTF();
 				String[] source = Chatreply.read(msgin);
-				String[] reply = Chatreply.read(msgin);
 				if(!ChatChannel.isChannel(chatChannel)) {
 					return;
 				}
@@ -469,7 +467,7 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				String json = Format.convertPlainTextToJson(message, true);
 				int hash = (message.replaceAll("([�]([a-z0-9]))", "")).hashCode();
 				if(source != null) {
-					json = Chatreply.discord(json.substring(1, json.length() - 1), hash, source[0], source[1], reply);
+					json = Chatreply.discord(json.substring(1, json.length() - 1), hash, source[0], source[1]);
 				}
 				
 				for(MineverseChatPlayer p : MineverseChatAPI.getOnlineMineverseChatPlayers()) {

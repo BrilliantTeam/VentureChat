@@ -229,6 +229,10 @@ reply:
 # All clickable URL's will be underlined if set to true
 underlineurls: true
 
+# Chat messages longer than this are cut with "…" and show in full on hover, 0 to disable
+# Placeholders, item tags, :emoji:, links and color codes are never split; color codes do not count
+chatmaxlength: 30
+
 # broadcast information
 broadcast:
   color: red

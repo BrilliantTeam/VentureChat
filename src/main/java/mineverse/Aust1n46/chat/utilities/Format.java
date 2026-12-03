@@ -30,6 +30,7 @@ import me.clip.placeholderapi.PlaceholderAPI;
 import mineverse.Aust1n46.chat.ClickAction;
 import mineverse.Aust1n46.chat.api.MineverseChatAPI;
 import mineverse.Aust1n46.chat.api.MineverseChatPlayer;
+import mineverse.Aust1n46.chat.command.chat.Chatreply;
 import mineverse.Aust1n46.chat.json.JsonAttribute;
 import mineverse.Aust1n46.chat.json.JsonFormat;
 import mineverse.Aust1n46.chat.localization.LocalizedMessage;
@@ -92,7 +93,8 @@ public class Format {
 		json += "{\"text\":\"\",\"extra\":[";
 		json += convertPlaceholders(format, JSONformat, sender);
 		json += "]}";
-		json += "," + replyClick(convertLinks(c), hash);
+		String compressed = Chatreply.compress(chat);
+		json += "," + replyClick(compressed == null ? convertLinks(c) : withHover(convertLinks(escapeJsonChars(compressed)), Chatreply.untag(chat)), hash);
 		json += "]";
 		if (getInstance().getConfig().getString("loglevel", "info").equals("debug")) {
 			System.out.println(json);
@@ -113,9 +115,12 @@ public class Format {
 		if (quote.isEmpty()) {
 			return "";
 		}
+		return withHover(convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)), hover) + ",";
+	}
+
+	private static String withHover(String extra, String hover) {
 		return "{\"text\":\"\",\"hoverEvent\":{\"action\":\"show_text\",\"value\":{\"text\":\"\",\"extra\":["
-				+ convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + hover)) + "]}},\"extra\":["
-				+ convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)) + "]},";
+				+ convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + hover)) + "]}},\"extra\":[" + extra + "]}";
 	}
 
 	private static String replyClick(String json, int hash) {
@@ -274,7 +279,7 @@ public class Format {
 	private static Pattern discordSyntaxPattern;
 	private static java.lang.reflect.Method discordSyntaxRenderer;
 
-	private static Pattern discordSyntax() {
+	public static Pattern discordSyntax() {
 		if (discordSyntaxPattern == null) {
 			org.bukkit.plugin.Plugin discordSRV = Bukkit.getPluginManager().getPlugin("DiscordSRV");
 			if (discordSRV == null || !discordSRV.isEnabled()) return null;

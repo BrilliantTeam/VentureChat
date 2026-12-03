@@ -39,6 +39,9 @@ public class Chatreply extends Command {
 	private static final int CACHE_SIZE = 500;
 	private static final long PENDING_MILLIS = 3000;
 	private static final Pattern TAG_PATTERN = Pattern.compile("<[a-zA-Z]+=[0-9a-fA-F-]{36}:(.*?):>");
+	private static final Pattern COLOR_PATTERN = Pattern.compile(Format.BUKKIT_COLOR_CODE_PREFIX + "x(?:" + Format.BUKKIT_COLOR_CODE_PREFIX + "[0-9a-fA-F]){6}|" + Format.BUKKIT_COLOR_CODE_PREFIX + "[0-9a-fk-orA-FK-OR]");
+	private static final Pattern LINK_PATTERN = Pattern.compile("https?://\\S+|[a-zA-Z0-9\\-:/]+\\.[a-zA-Z0-9/\\-:_#]+(?:\\.[a-zA-Z0-9/.\\-:;,#?+=_]+)?");
+	private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile(TAG_PATTERN.pattern() + "|:[A-Za-z0-9_~]+:|\\[[^\\[\\]\\s]{1,32}]|\\{[^{}\\s]{1,64}}|%[^%\\s]{1,64}%");
 	private static final Map<Integer, String[]> messages = Collections.synchronizedMap(new LinkedHashMap<Integer, String[]>() {
 		private static final long serialVersionUID = 1L;
 
@@ -163,25 +166,51 @@ public class Chatreply extends Command {
 		if (max <= 0) {
 			return message;
 		}
-		StringBuilder result = new StringBuilder();
-		Matcher matcher = TAG_PATTERN.matcher(message);
+		return shorten(message, max, Format.discordSyntax());
+	}
+
+	static String shorten(String message, int max, Pattern discordSyntax) {
+		if (max <= 0) {
+			return message;
+		}
+		Matcher color = COLOR_PATTERN.matcher(message);
+		Matcher placeholder = PLACEHOLDER_PATTERN.matcher(message);
+		Matcher link = LINK_PATTERN.matcher(message);
+		Matcher discord = discordSyntax == null ? null : discordSyntax.matcher(message);
+		boolean afterLink = false;
 		int index = 0;
 		while (index < message.length()) {
-			if (max <= 0) {
-				return result + "…";
+			color.region(index, message.length());
+			if (color.lookingAt()) {
+				index = color.end();
+				continue;
 			}
-			if (matcher.find(index) && matcher.start() == index) {
-				result.append(matcher.group());
-				max -= matcher.group(1).codePointCount(0, matcher.group(1).length());
-				index = matcher.end();
+			if (max-- == 0) {
+				return message.substring(0, index) + (afterLink ? " …" : "…");
+			}
+			placeholder.region(index, message.length());
+			link.region(index, message.length());
+			if (discord != null) {
+				discord.region(index, message.length());
+			}
+			afterLink = false;
+			if (discord != null && discord.lookingAt()) {
+				index = discord.end();
+			} else if (placeholder.lookingAt()) {
+				index = placeholder.end();
+			} else if (link.lookingAt()) {
+				index = link.end();
+				afterLink = true;
 			} else {
-				int next = message.offsetByCodePoints(index, 1);
-				result.append(message, index, next);
-				max--;
-				index = next;
+				index = message.offsetByCodePoints(index, 1);
 			}
 		}
-		return result.toString();
+		return message;
+	}
+
+	public static String compress(String chat) {
+		String shortened = shorten(chat, config().getInt("chatmaxlength", 30));
+		return shortened.equals(chat) ? null : shortened;
 	}
 
 	@Override

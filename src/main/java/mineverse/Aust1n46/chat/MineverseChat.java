@@ -346,6 +346,10 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 	}
 	
 	public static void sendDiscordSRVPluginMessage(String chatChannel, String message) {
+		sendDiscordSRVPluginMessage(chatChannel, message, null, null);
+	}
+
+	public static void sendDiscordSRVPluginMessage(String chatChannel, String message, String[] source, String[] reply) {
 		if(MineverseChatAPI.getOnlineMineverseChatPlayers().size() == 0) {
 			return;
 		}
@@ -355,6 +359,8 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 			out.writeUTF("DiscordSRV");
 			out.writeUTF(chatChannel);
 			out.writeUTF(message);
+			Chatreply.write(out, source);
+			Chatreply.write(out, reply);
 			sendPluginMessage(byteOutStream);
 			out.close();
 		}
@@ -389,6 +395,7 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				String primaryGroup = msgin.readUTF();
 				String nickname = msgin.readUTF();
 				String replySender = msgin.available() > 0 ? msgin.readUTF() : "";
+				String[] reply = Chatreply.read(msgin);
 				
 				if(!ChatChannel.isChannel(chatchannel)) {
 					return;
@@ -411,14 +418,14 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 					@Override
 					public void run() {
 						//Create VentureChatEvent
-						VentureChatEvent ventureChatEvent = new VentureChatEvent(null, senderName, nickname, primaryGroup, chatChannelObject, recipients, recipients.size(), format, chat, globalJSON, hash, false);
+						VentureChatEvent ventureChatEvent = new VentureChatEvent(null, senderName, nickname, primaryGroup, chatChannelObject, recipients, recipients.size(), format, chat, globalJSON, hash, false, reply);
 						//Fire event and wait for other plugin listeners to act on it
 						Bukkit.getServer().getPluginManager().callEvent(ventureChatEvent);
 					}
 				});
 				
 				Bukkit.getConsoleSender().sendMessage(consoleChat);
-				Chatreply.remember(hash, replySender, chat);
+				Chatreply.remember(hash, replySender, chat, senderName);
 				
 				if(Database.isEnabled()) {
 					Database.writeVentureChat(senderUUID.toString(), senderName, server, chatchannel, chat.replace("'", "''"), "Chat");
@@ -449,6 +456,8 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 			if(subchannel.equals("DiscordSRV")) {
 				String chatChannel = msgin.readUTF();
 				String message = msgin.readUTF();
+				String[] source = Chatreply.read(msgin);
+				String[] reply = Chatreply.read(msgin);
 				if(!ChatChannel.isChannel(chatChannel)) {
 					return;
 				}
@@ -459,6 +468,9 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				
 				String json = Format.convertPlainTextToJson(message, true);
 				int hash = (message.replaceAll("([�]([a-z0-9]))", "")).hashCode();
+				if(source != null) {
+					json = Chatreply.discord(json.substring(1, json.length() - 1), hash, source[0], source[1], reply);
+				}
 				
 				for(MineverseChatPlayer p : MineverseChatAPI.getOnlineMineverseChatPlayers()) {
 					if(p.isListening(chatChannelObj.getName())) {

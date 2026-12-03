@@ -36,7 +36,8 @@ public class VentureChatProxy {
 				String json = in.readUTF();
 				String primaryGroup = in.readUTF();
 				String nickname = in.readUTF();
-				String replySender = in.available() > 0 ? in.readUTF() : "";
+				byte[] extra = new byte[in.available()];
+				in.readFully(extra);
 				out.writeUTF("Chat");
 				out.writeUTF(serverName);
 				out.writeUTF(chatchannel);
@@ -48,7 +49,7 @@ public class VentureChatProxy {
 				out.writeUTF(json);
 				out.writeUTF(primaryGroup);
 				out.writeUTF(nickname);
-				out.writeUTF(replySender);
+				out.write(extra);
 				for(VentureChatProxyServer send : source.getServers()) {
 					if(!send.isEmpty()) {
 						if(!bungeeToggle && !send.getName().equalsIgnoreCase(serverName)) {
@@ -61,9 +62,12 @@ public class VentureChatProxy {
 			if(subchannel.equals("DiscordSRV")) {
 				String chatchannel = in.readUTF();
 				String message = in.readUTF();
+				byte[] extra = new byte[in.available()];
+				in.readFully(extra);
 				out.writeUTF("DiscordSRV");
 				out.writeUTF(chatchannel);
 				out.writeUTF(message);
+				out.write(extra);
 				source.getServers().forEach(send -> {
 					if(!send.isEmpty()) {
 						source.sendPluginMessage(send.getName(), outstream.toByteArray());

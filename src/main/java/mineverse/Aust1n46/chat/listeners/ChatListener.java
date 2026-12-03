@@ -508,7 +508,7 @@ public class ChatListener implements Listener {
 		String globalJSON = Format.convertToJson(mcp, rawFormat, chat, quote, hash);
 		
 		//Create VentureChatEvent
-		VentureChatEvent ventureChatEvent = new VentureChatEvent(mcp, mcp.getName(), mcp.getNickname(), MineverseChat.getVaultPermission().getPrimaryGroup(mcp.getPlayer()), eventChannel, recipients, recipientCount, format, chat, globalJSON, hash, bungee);
+		VentureChatEvent ventureChatEvent = new VentureChatEvent(mcp, mcp.getName(), mcp.getNickname(), MineverseChat.getVaultPermission().getPrimaryGroup(mcp.getPlayer()), eventChannel, recipients, recipientCount, format, chat, globalJSON, hash, bungee, reply);
 		//Fire event and wait for other plugin listeners to act on it
 		Bukkit.getServer().getPluginManager().callEvent(ventureChatEvent);
 		//Call method to send the processed chat
@@ -543,7 +543,7 @@ public class ChatListener implements Listener {
 					mcp.getPlayer().sendMessage(Format.FormatStringAll(plugin.getConfig().getString("emptychannelalert", "&6No one is listening to you.")));	
 				}
 			}
-			Chatreply.remember(hash, Chatreply.sender(mcp.getPlayer()), chat);
+			Chatreply.remember(hash, Chatreply.sender(mcp.getPlayer()), chat, mcp.getName());
 			for(Player p : recipients) {
 				String json = Format.formatModerationGUI(globalJSON, p, mcp.getName(), channel.getName(), hash);
 				PacketContainer packet = Format.createPacketPlayOutChat(json);
@@ -574,6 +574,7 @@ public class ChatListener implements Listener {
 				out.writeUTF(MineverseChat.getVaultPermission().getPrimaryGroup(mcp.getPlayer()));
 				out.writeUTF(mcp.getNickname());
 				out.writeUTF(Chatreply.sender(mcp.getPlayer()));
+				Chatreply.write(out, event.getReply());
 				mcp.getPlayer().sendPluginMessage(plugin, MineverseChat.PLUGIN_MESSAGING_CHANNEL, byteOutStream.toByteArray());
 				out.close();
 			}

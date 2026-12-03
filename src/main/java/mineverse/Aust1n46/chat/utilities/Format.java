@@ -88,9 +88,7 @@ public class Format {
 		JsonFormat JSONformat = JsonFormat.getJsonFormat(sender.getJsonFormat());
 		String c = escapeJsonChars(chat);
 		String json = "[\"\",";
-		if (!quote.isEmpty()) {
-			json += convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)) + ",";
-		}
+		json += quoteJson(quote);
 		json += "{\"text\":\"\",\"extra\":[";
 		json += convertPlaceholders(format, JSONformat, sender);
 		json += "]}";
@@ -105,6 +103,14 @@ public class Format {
 			System.out.println("END OF JSON");
 		}
 		return json;
+	}
+
+	public static String replyJson(String json, String quote, int hash) {
+		return "[\"\"," + quoteJson(quote) + replyClick(json, hash) + "]";
+	}
+
+	private static String quoteJson(String quote) {
+		return quote.isEmpty() ? "" : convertToJsonColors(escapeJsonChars(DEFAULT_COLOR_CODE + quote)) + ",";
 	}
 
 	private static String replyClick(String json, int hash) {

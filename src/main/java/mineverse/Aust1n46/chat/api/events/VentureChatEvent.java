@@ -30,9 +30,15 @@ public class VentureChatEvent extends Event {
 	private final String globalJSON;
 	private final int hash;
 	private final boolean bungee;
+	private final String[] reply;
 	
 	public VentureChatEvent(MineverseChatPlayer mcp, String username, String nickname, String playerPrimaryGroup, ChatChannel channel, Set<Player> recipients, int recipientCount, String format, String chat, String globalJSON, int hash, boolean bungee) {
+		this(mcp, username, nickname, playerPrimaryGroup, channel, recipients, recipientCount, format, chat, globalJSON, hash, bungee, null);
+	}
+
+	public VentureChatEvent(MineverseChatPlayer mcp, String username, String nickname, String playerPrimaryGroup, ChatChannel channel, Set<Player> recipients, int recipientCount, String format, String chat, String globalJSON, int hash, boolean bungee, String[] reply) {
 		super(MineverseChat.ASYNC);
+		this.reply = reply;
 		this.mcp = mcp;
 		this.username = username;
 		this.nickname = nickname;
@@ -92,6 +98,10 @@ public class VentureChatEvent extends Event {
 		return this.globalJSON;
 	}
 	
+	public String[] getReply() {
+		return reply;
+	}
+
 	public int getHash() {
 		return this.hash;
 	}

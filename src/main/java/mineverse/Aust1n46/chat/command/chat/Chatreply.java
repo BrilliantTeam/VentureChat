@@ -1,5 +1,8 @@
 package mineverse.Aust1n46.chat.command.chat;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.Arrays;
 import java.util.Collections;
@@ -59,9 +62,9 @@ public class Chatreply extends Command {
 		return config().getBoolean("reply.enabled", false);
 	}
 
-	public static void remember(int hash, String sender, String chat) {
+	public static void remember(int hash, String sender, String chat, String name) {
 		if (isEnabled()) {
-			messages.put(hash, new String[] { sender, chat });
+			messages.put(hash, new String[] { sender, chat, name });
 		}
 	}
 
@@ -70,6 +73,41 @@ public class Chatreply extends Command {
 			return "";
 		}
 		return Format.FormatStringAll(PlaceholderAPI.setBracketPlaceholders(player, config().getString("reply.sender", "{player_name}：")));
+	}
+
+	public static String discordSender(String name) {
+		return Format.FormatStringAll(config().getString("reply.discord-sender", "&9{name}&7：")).replace("{name}", name);
+	}
+
+	public static String discord(String json, int hash, String name, String chat, String[] reply) {
+		remember(hash, discordSender(name), chat, name);
+		String quote = reply == null || !isEnabled() ? "" : quote(null, new String[] { discordSender(reply[0]), reply[1] });
+		return Format.replyJson(json, quote, hash);
+	}
+
+	public static String preview(String chat) {
+		return shorten(untag(Format.stripColor(chat)).trim(), config().getInt("reply.max-length", 30));
+	}
+
+	public static void write(DataOutputStream out, String[] values) throws IOException {
+		out.writeByte(values == null ? 0 : values.length);
+		if (values != null) {
+			for (String value : values) {
+				out.writeUTF(value);
+			}
+		}
+	}
+
+	public static String[] read(DataInputStream in) throws IOException {
+		int size = in.available() > 0 ? in.readUnsignedByte() : 0;
+		if (size == 0) {
+			return null;
+		}
+		String[] values = new String[size];
+		for (int i = 0; i < size; i++) {
+			values[i] = in.readUTF();
+		}
+		return values;
 	}
 
 	public static String[] take(Player player) {

@@ -390,7 +390,7 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				String format = msgin.readUTF();
 				String chat = msgin.readUTF();
 				String consoleChat = format + chat;
-				String globalJSON = msgin.readUTF();
+				String globalJSON = Format.unpack(msgin.readUTF());
 				String primaryGroup = msgin.readUTF();
 				String nickname = msgin.readUTF();
 				String replySender = msgin.available() > 0 ? msgin.readUTF() : "";

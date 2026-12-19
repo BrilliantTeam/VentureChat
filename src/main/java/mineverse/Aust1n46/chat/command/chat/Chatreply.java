@@ -3,9 +3,13 @@ package mineverse.Aust1n46.chat.command.chat;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,10 +18,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -42,6 +49,8 @@ public class Chatreply extends Command {
 	private static final Pattern COLOR_PATTERN = Pattern.compile(Format.BUKKIT_COLOR_CODE_PREFIX + "x(?:" + Format.BUKKIT_COLOR_CODE_PREFIX + "[0-9a-fA-F]){6}|" + Format.BUKKIT_COLOR_CODE_PREFIX + "[0-9a-fk-orA-FK-OR]");
 	private static final Pattern LINK_PATTERN = Pattern.compile("https?://\\S+|[a-zA-Z0-9\\-:/]+\\.[a-zA-Z0-9/\\-:_#]+(?:\\.[a-zA-Z0-9/.\\-:;,#?+=_]+)?");
 	private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile(TAG_PATTERN.pattern() + "|:[A-Za-z0-9_~]+:|\\[[^\\[\\]\\s]{1,32}]|\\{[^{}\\s]{1,64}}|%[^%\\s]{1,64}%");
+	private static final Pattern STICKER_PATTERN = Pattern.compile("\\s*(?:\\R｜)+(.)");
+	private static volatile Map<String, String> stickerLabels;
 	private static final Map<Integer, String[]> messages = Collections.synchronizedMap(new LinkedHashMap<Integer, String[]>() {
 		private static final long serialVersionUID = 1L;
 
@@ -124,7 +133,39 @@ public class Chatreply extends Command {
 	public static String quote(Player player, String[] reply) {
 		return Format.FormatStringAll(PlaceholderAPI.setBracketPlaceholders(player, config().getString("reply.format", "&8┌── {reply_sender}&8| &7{reply_message}")))
 				.replace("{reply_sender}", reply[0])
-				.replace("{reply_message}", shorten(oneLine(Format.stripColor(reply[1])), config().getInt("reply.max-length", 30))) + "\n";
+				.replace("{reply_message}", shorten(oneLine(stickers(Format.stripColor(reply[1]), stickerLabels())), config().getInt("reply.max-length", 30))) + "\n";
+	}
+
+	static String stickers(String message, Map<String, String> labels) {
+		return STICKER_PATTERN.matcher(message).replaceAll(match -> {
+			String label = labels.get(match.group(1));
+			return Matcher.quoteReplacement(label == null ? match.group() : " [" + label + "]");
+		});
+	}
+
+	private static Map<String, String> stickerLabels() {
+		Map<String, String> labels = stickerLabels;
+		if (labels != null) {
+			return labels;
+		}
+		labels = new HashMap<>();
+		Plugin emojis = Bukkit.getPluginManager().getPlugin("BrilliantEmojis");
+		if (emojis != null) {
+			try (InputStream in = emojis.getResource("stickers.yml")) {
+				if (in != null) {
+					for (String entry : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)).getStringList("stickers")) {
+						String[] parts = entry.split("\\|", 5);
+						if (parts.length >= 3) {
+							labels.put(parts[0], parts[2].replace('_', ' '));
+						}
+					}
+				}
+			} catch (IOException e) {
+				MineverseChat.getInstance().getLogger().warning("無法讀取貼圖清單：" + e.getMessage());
+			}
+		}
+		stickerLabels = labels;
+		return labels;
 	}
 
 	public static String untag(String message) {

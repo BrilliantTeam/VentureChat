@@ -98,14 +98,6 @@ public class Chatreply extends Command {
 		return entry != null && System.currentTimeMillis() - entry.getValue() <= PENDING_MILLIS && threadChannel(entry.getKey()) != null;
 	}
 
-	public static void threadSent(Player player, ChatChannel channel, String[] reply, String chat) {
-		Format.sendLegacy(player, Format.FormatStringAll(config().getString("reply.thread-sent", "&7｜{channel_color}{channel_name}&7｜&b群組討論串&7｜#f6c236我&7 -> &7{player}&7：\n&8｜&f{message}"))
-				.replace("{channel_color}", channel.getColor())
-				.replace("{channel_name}", channel.getName())
-				.replace("{player}", Format.stripColor(reply[2]))
-				.replace("{message}", untag(chat).trim()));
-	}
-
 	public static void threadFailed(Player player) {
 		player.sendMessage(Format.FormatStringAll(config().getString("reply.thread-failed", "&7｜&6系統&7｜&f飯娘：&7這則訊息沒有可用的討論串，回覆未送出。")));
 	}

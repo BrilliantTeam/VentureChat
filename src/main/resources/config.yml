@@ -219,8 +219,7 @@ reply:
   sender: '{player_displayname}&7：'
   discord-sender: '&9{name}&7：'
   format: '&8┌── {reply_sender}&8| &7{reply_message}'
-  # Messages shown after replying to a message of a channel with discord_thread enabled
-  thread-sent: "&7｜{channel_color}{channel_name}&7｜&b群組討論串&7｜#f6c236我&7 -> &7{player}&7：\n&8｜&f{message}"
+  # Message shown when a reply could not be sent, for replies to a message of a channel with discord_thread enabled
   thread-failed: '&7｜&6系統&7｜&f飯娘：&7這則訊息沒有可用的討論串，回覆未送出。'
   max-length: 30
   dialog:

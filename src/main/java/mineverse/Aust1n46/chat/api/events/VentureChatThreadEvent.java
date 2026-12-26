@@ -47,10 +47,6 @@ public class VentureChatThreadEvent extends Event {
 		return reply[5];
 	}
 
-	public void sent() {
-		Chatreply.threadSent(player, channel, reply, chat);
-	}
-
 	public void failed() {
 		Chatreply.threadFailed(player);
 	}

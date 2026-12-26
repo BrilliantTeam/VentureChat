@@ -35,6 +35,7 @@ import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import me.clip.placeholderapi.PlaceholderAPI;
 import mineverse.Aust1n46.chat.MineverseChat;
+import mineverse.Aust1n46.chat.channel.ChatChannel;
 import mineverse.Aust1n46.chat.localization.LocalizedMessage;
 import mineverse.Aust1n46.chat.utilities.Format;
 import mineverse.Aust1n46.chat.utilities.ScheduleUtil;
@@ -80,6 +81,35 @@ public class Chatreply extends Command {
 		}
 	}
 
+	public static void remember(int hash, String sender, String chat, String name, ChatChannel channel, String thread) {
+		if (!channel.hasDiscordThread()) {
+			remember(hash, sender, chat, name);
+		} else if (isEnabled()) {
+			messages.put(hash, new String[] { sender, chat, name, channel.getName(), String.valueOf(hash), thread });
+		}
+	}
+
+	public static ChatChannel threadChannel(String[] reply) {
+		return reply == null || reply.length < 6 ? null : ChatChannel.getChannel(reply[3]);
+	}
+
+	public static boolean isThreadReply(Player player) {
+		SimpleEntry<String[], Long> entry = pending.get(player.getUniqueId());
+		return entry != null && System.currentTimeMillis() - entry.getValue() <= PENDING_MILLIS && threadChannel(entry.getKey()) != null;
+	}
+
+	public static void threadSent(Player player, ChatChannel channel, String[] reply, String chat) {
+		Format.sendLegacy(player, Format.FormatStringAll(config().getString("reply.thread-sent", "&7｜{channel_color}{channel_name}&7｜&b群組討論串&7｜#f6c236我&7 -> &7{player}&7：\n&8｜&f{message}"))
+				.replace("{channel_color}", channel.getColor())
+				.replace("{channel_name}", channel.getName())
+				.replace("{player}", Format.stripColor(reply[2]))
+				.replace("{message}", untag(chat).trim()));
+	}
+
+	public static void threadFailed(Player player) {
+		player.sendMessage(Format.FormatStringAll(config().getString("reply.thread-failed", "&7｜&6系統&7｜&f飯娘：&7這則訊息沒有可用的討論串，回覆未送出。")));
+	}
+
 	public static String sender(Player player) {
 		if (!isEnabled()) {
 			return "";
@@ -93,6 +123,11 @@ public class Chatreply extends Command {
 
 	public static String discord(String json, int hash, String name, String chat) {
 		remember(hash, discordSender(name), chat, name);
+		return Format.replyJson(json, hash);
+	}
+
+	public static String discord(String json, int hash, String name, String chat, ChatChannel channel, String thread) {
+		remember(hash, discordSender(name), chat, name, channel, thread);
 		return Format.replyJson(json, hash);
 	}
 

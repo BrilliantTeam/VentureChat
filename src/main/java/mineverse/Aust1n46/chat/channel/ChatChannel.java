@@ -46,6 +46,7 @@ public class ChatChannel {
 	private String format;
 	private int cooldown;
 	private String prefix;
+	private boolean discordThread;
 
 	/**
 	 * Read chat channels from config file and initialize channel array.
@@ -74,6 +75,7 @@ public class ChatChannel {
 			String prefix = cs.getString(key + ".channel_prefix");
 			ChatChannel chatChannel = new ChatChannel(name, color, chatColor, permission, speakPermission, mutable,
 					filter, defaultChannel, alias, distance, autojoin, bungee, cooldown, prefix, format);
+			chatChannel.discordThread = cs.getBoolean(key + ".discord_thread", false);
 			channels[counter++] = chatChannel;
 			chatChannels.put(name.toLowerCase(), chatChannel);
 			chatChannels.put(alias.toLowerCase(), chatChannel);
@@ -286,6 +288,15 @@ public class ChatChannel {
 	 */
 	public Boolean getBungee() {
 		return Boolean.valueOf(bungee);
+	}
+
+	/**
+	 * Check if every message sent to the chat channel opens a Discord thread.
+	 * 
+	 * @return true if messages open a Discord thread, false otherwise.
+	 */
+	public boolean hasDiscordThread() {
+		return discordThread;
 	}
 
 	/**

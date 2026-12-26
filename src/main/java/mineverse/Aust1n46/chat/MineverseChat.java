@@ -424,7 +424,7 @@ public class MineverseChat extends JavaPlugin implements PluginMessageListener {
 				});
 				
 				Bukkit.getConsoleSender().sendMessage(consoleChat);
-				Chatreply.remember(hash, replySender, chat, senderName);
+				Chatreply.remember(hash, replySender, chat, senderName, chatChannelObject, "");
 				
 				if(Database.isEnabled()) {
 					Database.writeVentureChat(senderUUID.toString(), senderName, server, chatchannel, chat.replace("'", "''"), "Chat");

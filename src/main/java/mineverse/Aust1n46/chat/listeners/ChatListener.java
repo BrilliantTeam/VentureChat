@@ -27,6 +27,7 @@ import mineverse.Aust1n46.chat.api.MineverseChatAPI;
 import mineverse.Aust1n46.chat.api.MineverseChatPlayer;
 import mineverse.Aust1n46.chat.api.events.ChannelJoinEvent;
 import mineverse.Aust1n46.chat.api.events.VentureChatEvent;
+import mineverse.Aust1n46.chat.api.events.VentureChatThreadEvent;
 import mineverse.Aust1n46.chat.channel.ChatChannel;
 import mineverse.Aust1n46.chat.command.chat.Chatreply;
 import mineverse.Aust1n46.chat.command.mute.MuteContainer;
@@ -82,7 +83,12 @@ public class ChatListener implements Listener {
 			eventChannel = mcp.getQuickChannel();
 		}
 		
-		if(mcp.hasConversation() && !mcp.isQuickChat()) {
+		ChatChannel threadChannel = Chatreply.threadChannel(reply);
+		if(threadChannel != null) {
+			eventChannel = threadChannel;
+		}
+		
+		if(threadChannel == null && mcp.hasConversation() && !mcp.isQuickChat()) {
 			MineverseChatPlayer tp = MineverseChatAPI.getMineverseChatPlayer(mcp.getConversation());
 			if(!tp.isOnline()) {
 				mcp.getPlayer().sendMessage(ChatColor.RED + tp.getName() + " is not available.");
@@ -163,7 +169,7 @@ public class ChatListener implements Listener {
 			return;
 		}
 
-		if(mcp.isPartyChat() && !mcp.isQuickChat()) {
+		if(threadChannel == null && mcp.isPartyChat() && !mcp.isQuickChat()) {
 			if(mcp.hasParty()) {
 				String partyformat = "";
 				for(MineverseChatPlayer p : MineverseChatAPI.getOnlineMineverseChatPlayers()) {
@@ -205,7 +211,9 @@ public class ChatListener implements Listener {
 		Location locsender = mcp.getPlayer().getLocation();
 		Location diff;
 		Boolean filterthis = true;
-		mcp.addListening(eventChannel.getName());
+		if(threadChannel == null) {
+			mcp.addListening(eventChannel.getName());
+		}
 		if (mcp.isMuted(eventChannel.getName())) {
 			MuteContainer muteContainer = mcp.getMute(eventChannel.getName());
 			if (muteContainer.hasDuration()) {
@@ -270,11 +278,11 @@ public class ChatListener implements Listener {
 		long dateTimeSeconds = System.currentTimeMillis() / Format.MILLISECONDS_PER_SECOND;
 		
 		int chCooldown = 0;
-		if(eventChannel.hasCooldown()) {
+		if(threadChannel == null && eventChannel.hasCooldown()) {
 			chCooldown = eventChannel.getCooldown();
 		}
 		try {
-			if (mcp.hasCooldown(eventChannel)) {
+			if (threadChannel == null && mcp.hasCooldown(eventChannel)) {
 				long cooldownTime = mcp.getCooldowns().get(eventChannel).longValue();
 				if (dateTimeSeconds < cooldownTime) {
 					long remainingCooldownTime = cooldownTime - dateTimeSeconds;
@@ -286,7 +294,7 @@ public class ChatListener implements Listener {
 					return;
 				}
 			}
-			if (eventChannel.hasCooldown()) {
+			if (threadChannel == null && eventChannel.hasCooldown()) {
 				if (!mcp.getPlayer().hasPermission("venturechat.cooldown.bypass")) {
 					mcp.addCooldown(eventChannel, dateTimeSeconds + chCooldown);
 				}
@@ -360,6 +368,16 @@ public class ChatListener implements Listener {
 			if(mcp.hasFilter()) {
 				chat = Format.FilterChat(chat);
 			}
+		}
+		if(threadChannel != null) {
+			mcp.setQuickChat(false);
+			Bukkit.getConsoleSender().sendMessage("[" + eventChannel.getName() + " > Discord] " + mcp.getName() + " -> " + Format.stripColor(reply[2]) + ": " + Chatreply.untag(chat));
+			if(VentureChatThreadEvent.getHandlerList().getRegisteredListeners().length == 0) {
+				Chatreply.threadFailed(mcp.getPlayer());
+				return;
+			}
+			Bukkit.getPluginManager().callEvent(new VentureChatThreadEvent(mcp.getPlayer(), eventChannel, chat, reply));
+			return;
 		}
 		PluginManager pluginManager = plugin.getServer().getPluginManager();
 		for(MineverseChatPlayer p : MineverseChatAPI.getOnlineMineverseChatPlayers()) {
@@ -543,7 +561,7 @@ public class ChatListener implements Listener {
 					mcp.getPlayer().sendMessage(Format.FormatStringAll(plugin.getConfig().getString("emptychannelalert", "&6No one is listening to you.")));	
 				}
 			}
-			Chatreply.remember(hash, Chatreply.sender(mcp.getPlayer()), chat, mcp.getName());
+			Chatreply.remember(hash, Chatreply.sender(mcp.getPlayer()), chat, mcp.getName(), channel, "");
 			for(Player p : recipients) {
 				String json = Format.formatModerationGUI(globalJSON, p, mcp.getName(), channel.getName(), hash);
 				PacketContainer packet = Format.createPacketPlayOutChat(json);

@@ -1,6 +1,5 @@
 package mineverse.Aust1n46.chat.command.chat;
 
-import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 
@@ -51,7 +50,7 @@ public class Kickchannel extends Command {
 				if (player.isOnline()) {
 					player.getPlayer().sendMessage(LocalizedMessage.MUST_LISTEN_ONE_CHANNEL.toString());
 					player.getPlayer()
-							.sendMessage(LocalizedMessage.SET_CHANNEL.toString().replace("{channel_color}", ChatColor.valueOf(ChatChannel.getDefaultColor().toUpperCase()) + "")
+							.sendMessage(LocalizedMessage.SET_CHANNEL.toString().replace("{channel_color}", ChatChannel.getDefaultChannel().getColor())
 									.replace("{channel_name}", ChatChannel.getDefaultChannel().getName()));
 				} else
 					player.setModified(true);

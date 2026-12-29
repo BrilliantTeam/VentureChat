@@ -1,7 +1,6 @@
 package mineverse.Aust1n46.chat.command.chat;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -41,7 +40,7 @@ public class Leave extends Command {
 					isThereABungeeChannel = true;
 				}
 				mcp.getPlayer().sendMessage(LocalizedMessage.MUST_LISTEN_ONE_CHANNEL.toString());
-				mcp.getPlayer().sendMessage(LocalizedMessage.SET_CHANNEL.toString().replace("{channel_color}", ChatColor.valueOf(ChatChannel.getDefaultColor().toUpperCase()) + "")
+				mcp.getPlayer().sendMessage(LocalizedMessage.SET_CHANNEL.toString().replace("{channel_color}", ChatChannel.getDefaultChannel().getColor())
 						.replace("{channel_name}", ChatChannel.getDefaultChannel().getName()));
 			}
 			if (isThereABungeeChannel) {
